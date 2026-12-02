@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>PAI-Pulse • Protocole d'Urgence Épilepsie Scolaire</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #F1F5F9;
+      color: #0F172A;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .font-mono-timer {
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    @keyframes pulseRing {
+      0% { transform: scale(0.95); opacity: 0.75; }
+      70% { transform: scale(1.08); opacity: 0; }
+      100% { transform: scale(1.08); opacity: 0; }
+    }
+    .animate-pulse-ring {
+      animation: pulseRing 1.8s cubic-bezier(0.24, 0, 0.38, 1) infinite;
+    }
+    @keyframes sirenFlash {
+      0%, 100% { background-color: #E11D48; }
+      50% { background-color: #BE123C; }
+    }
+    .animate-siren {
+      animation: sirenFlash 1.2s ease-in-out infinite;
+    }
+    @keyframes inhaleWave {
+      0% { stroke-dashoffset: 48; opacity: 0.2; }
+      50% { opacity: 1; }
+      100% { stroke-dashoffset: 0; opacity: 0.2; }
+    }
+    .animate-inhale {
+      stroke-dasharray: 12 12;
+      animation: inhaleWave 1.6s linear infinite;
+    }
+    @keyframes capLift {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-7px); }
+    }
+    .animate-cap {
+      animation: capLift 2s ease-in-out infinite;
+    }
+    @keyframes breathHold {
+      0%, 100% { transform: scale(1); opacity: 0.85; }
+      50% { transform: scale(1.12); opacity: 1; }
+    }
+    .animate-hold {
+      transform-origin: center;
+      animation: breathHold 2.4s ease-in-out infinite;
+    }
+    .tab-shadow {
+      box-shadow: 0 2px 8px -2px rgba(15, 23, 42, 0.12), 0 1px 3px -1px rgba(15, 23, 42, 0.08);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-start bg-slate-100 text-slate-900">
+
+  <!-- Conteneur Principal Mobile-First (adapté smartphone jury + projection scène) -->
+  <div id="app-shell" class="w-full max-w-md min-h-screen bg-white shadow-xl flex flex-col relative overflow-x-hidden border-x border-slate-200/80">
+
+    <!-- Barre Supérieure Institutionnelle -->
+    <header class="bg-slate-900 text-white px-4 py-3 flex items-center justify-between sticky top-0 z-30">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-xl bg-teal-500 flex items-center justify-center shadow-sm">
+          <!-- Icône Pulse Médical -->
+          <svg class="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 12h4l3-7 4 14 3-7h4" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-1.5">
+            <span class="font-extrabold tracking-tight text-sm">PAI-Pulse</span>
+            <span class="text-[10px] font-semibold uppercase tracking-wider bg-teal-500/20 text-teal-300 border border-teal-500/30 px-1.5 py-0.5 rounded-md">HAS 2023</span>
+          </div>
+          <p class="text-[11px] text-slate-400 leading-tight">Protocole d'Urgence Scolaire Validé</p>
+        </div>
+      </div>
+
+      <!-- Bouton Mode Pitch / QR Code Jury -->
+      <button onclick="toggleQrModal(true)" class="flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 active:scale-95 transition text-xs font-semibold text-slate-200 px-2.5 py-1.5 rounded-xl border border-slate-700" title="Afficher le QR Code pour le jury">
+        <svg class="w-4 h-4 text-teal-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" />
+        </svg>
+        <span>QR Jury</span>
+      </button>
+    </header>
+
+    <!-- Bandeau Identification Élève (Toujours visible pour sécurité clinique) -->
+    <div class="bg-slate-50 border-b border-slate-200 px-4 py-2.5 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-full bg-teal-100 text-teal-800 font-bold text-xs flex items-center justify-center border border-teal-200">
+          LM
+        </div>
+        <div>
+          <div class="flex items-center gap-1.5">
+            <span class="font-bold text-sm text-slate-900">Léo Martin</span>
+            <span class="text-xs font-medium text-slate-500">• 14 ans (4e B)</span>
+          </div>
+          <p class="text-[11px] text-slate-500">Collège Jean Moulin • <span class="font-semibold text-slate-700">PAI #2026-849</span></p>
+        </div>
+      </div>
+      <span id="global-status-pill" class="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
+        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+        PAI Actif
+      </span>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- ÉCRAN 1 : CONFIRMATION APRÈS SCAN DU QR CODE (MODE ENSEIGNANT)        -->
+    <!-- ===================================================================== -->
+    <main id="screen-landing" class="flex-1 flex flex-col justify-between p-5">
+      <div class="space-y-4">
+        <!-- Badge Scan réussi -->
+        <div class="inline-flex items-center gap-2 bg-teal-50 text-teal-800 border border-teal-200 px-3 py-1.5 rounded-xl text-xs font-semibold">
+          <svg class="w-4 h-4 text-teal-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+          </svg>
+          <span>QR Code carnet scanné • Accès sans mot de passe</span>
+        </div>
+
+        <!-- Question centrale -->
+        <div class="bg-rose-50/70 border-2 border-rose-200 rounded-2xl p-5 text-center space-y-2">
+          <div class="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 mx-auto flex items-center justify-center mb-1">
+            <svg class="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+            </svg>
+          </div>
+          <h1 class="text-xl font-extrabold text-slate-900 leading-snug">
+            Constates-tu une crise d'épilepsie en cours chez Léo ?
+          </h1>
+          <p class="text-xs text-slate-600 leading-relaxed">
+            La validation déclenche immédiatement le chronomètre clinique et alerte l'infirmerie scolaire avec le casier du traitement d'urgence.
+          </p>
+        </div>
+
+        <!-- Sélecteur rapide de salle (contexte réaliste collège) -->
+        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 flex items-center justify-between">
+          <div class="flex items-center gap-2 text-xs font-semibold text-slate-700">
+            <svg class="w-4 h-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+            <span>Localisation actuelle :</span>
+          </div>
+          <select id="room-select" class="bg-white border border-slate-300 rounded-xl text-xs font-bold text-slate-900 px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-teal-500">
+            <option value="Salle 204 (2e étage)">Salle 204 (2e étage)</option>
+            <option value="Gymnase / EPS">Gymnase / EPS</option>
+            <option value="Cantine / Réfectoire">Cantine / Réfectoire</option>
+            <option value="Cour de récréation">Cour de récréation</option>
+          </select>
+        </div>
+
+        <!-- Bouton d'Urgence Principal Pulsant -->
+        <div class="relative pt-1">
+          <div class="absolute inset-0 bg-rose-500 rounded-2xl animate-pulse-ring pointer-events-none"></div>
+          <button onclick="startCrisisProtocol()" class="relative w-full bg-rose-600 hover:bg-rose-700 active:scale-[0.98] transition text-white rounded-2xl p-4 shadow-lg shadow-rose-600/30 flex flex-col items-center justify-center gap-1 cursor-pointer">
+            <span class="text-base font-black tracking-wide uppercase">OUI — DÉCLENCHER L'ALERTE</span>
+            <span class="text-xs font-medium text-rose-100">& Démarrer le chronomètre clinique (T0)</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Actions Secondaires & Info Protocole -->
+      <div class="pt-5 space-y-3">
+        <button onclick="togglePaiSheet(true)" class="w-full py-3 px-4 rounded-xl bg-slate-100 hover:bg-slate-200/80 text-slate-700 font-semibold text-xs flex items-center justify-center gap-2 transition">
+          <svg class="w-4 h-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+          </svg>
+          <span>Non, consulter simplement la fiche PAI</span>
+        </button>
+
+        <div class="bg-slate-50 rounded-xl p-3 border border-slate-200/70 flex items-center justify-between text-[11px] text-slate-500">
+          <span>Traitement sous clé : <strong class="text-slate-700">Infirmerie (Casier B4)</strong></span>
+          <span class="text-teal-700 font-semibold">Staccato® 2 mg</span>
+        </div>
+      </div>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- ÉCRAN 2 : TABLEAU DE BORD TEMPS RÉEL (CRISE EN COURS)                 -->
+    <!-- ===================================================================== -->
+    <main id="screen-active" class="hidden flex-1 flex flex-col justify-between bg-slate-50">
+      <div>
+        <!-- Barre Chrono Clinique Haute Visibilité + Helper Démo -->
+        <div class="bg-slate-900 text-white px-4 pt-3 pb-4 rounded-b-3xl shadow-md">
+          <div class="flex items-center justify-between mb-1">
+            <span class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-rose-400">
+              <span class="w-2 h-2 rounded-full bg-rose-500 animate-ping"></span>
+              Crise en cours • T0 : <span id="t0-clock" class="font-mono-timer">--:--:--</span>
+            </span>
+            <!-- Bouton Helper Pitch : Accélérer le temps -->
+            <button onclick="fastForwardTime(60)" class="bg-amber-500/20 hover:bg-amber-500/30 active:scale-95 text-amber-300 border border-amber-400/40 text-[11px] font-bold px-2.5 py-1 rounded-lg transition flex items-center gap-1" title="Avancer le chrono d'1 minute pour la démo live">
+              <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13 5l7 7-7 7M5 5l7 7-7 7" />
+              </svg>
+              <span>+1 min (Démo)</span>
+            </button>
+          </div>
+
+          <!-- Affichage Géant du Chronomètre -->
+          <div class="flex items-baseline justify-between my-1">
+            <div id="crisis-timer" class="font-mono-timer text-5xl font-extrabold tracking-tight text-white">
+              00:00
+            </div>
+            <div class="text-right">
+              <div class="text-[11px] text-slate-400 uppercase font-semibold">Seuil PAI</div>
+              <div class="font-mono-timer text-lg font-bold text-amber-400">03:00</div>
+            </div>
+          </div>
+
+          <!-- Barre de progression dynamique vers le seuil de 3 minutes -->
+          <div class="mt-2">
+            <div class="flex justify-between text-[11px] font-semibold mb-1">
+              <span id="threshold-label" class="text-slate-300">Administration si crise ≥ 3 min</span>
+              <span id="threshold-countdown" class="font-mono-timer text-teal-300">Dans 03:00</span>
+            </div>
+            <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden p-0.5">
+              <div id="threshold-bar" class="h-full bg-teal-400 rounded-full transition-all duration-300" style="width: 0%;"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sélecteur de Rôle Live (Switch Enseignant <-> Infirmerie pour le Jury) -->
+        <div class="px-4 pt-3">
+          <div class="bg-slate-200/80 p-1 rounded-2xl grid grid-cols-2 gap-1">
+            <button id="tab-teacher" onclick="switchRole('teacher')" class="py-2 px-2 rounded-xl text-xs font-extrabold transition flex items-center justify-center gap-1.5 bg-white text-slate-900 tab-shadow">
+              <span>👨‍🏫 Vue Enseignant</span>
+            </button>
+            <button id="tab-nurse" onclick="switchRole('nurse')" class="py-2 px-2 rounded-xl text-xs font-extrabold transition flex items-center justify-center gap-1.5 text-slate-600 hover:text-slate-900 relative">
+              <span>🩺 Vue Infirmerie</span>
+              <span id="nurse-badge-dot" class="w-2 h-2 rounded-full bg-rose-600 animate-ping"></span>
+            </button>
+          </div>
+        </div>
+
+        <!-- =============================================================== -->
+        <!-- ONGLET A : VUE ENSEIGNANT (SALLE DE CLASSE)                     -->
+        <!-- =============================================================== -->
+        <div id="view-teacher" class="p-4 space-y-3.5">
+          <!-- Bannière Synchronisation Infirmerie -->
+          <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3.5 flex items-start gap-3">
+            <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 mt-0.5 shadow-sm">
+              <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+              </svg>
+            </div>
+            <div class="flex-1">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-extrabold text-emerald-900">Alerte reçue par l'infirmerie</span>
+                <span class="text-[10px] font-bold bg-emerald-200/80 text-emerald-900 px-2 py-0.5 rounded-full">Synchronisé</span>
+              </div>
+              <p class="text-xs text-emerald-800 mt-0.5 leading-relaxed">
+                <strong>Mme Laurent (Infirmière)</strong> est en route vers <strong id="teacher-room-display">Salle 204</strong> avec le traitement sécurisé (<strong>Staccato® 2 mg</strong>).
+              </p>
+            </div>
+          </div>
+
+          <!-- 3 Gestes de mise en sécurité illustrés -->
+          <div class="space-y-2.5">
+            <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 px-1">Gestes immédiats en attendant l'infirmière</h2>
+
+            <!-- Geste 1 -->
+            <div class="bg-white border border-slate-200 rounded-2xl p-3 flex items-center gap-3 shadow-sm">
+              <div class="w-12 h-12 rounded-xl bg-teal-50 border border-teal-100 flex items-center justify-center shrink-0">
+                <!-- Illustration SVG : Protéger la tête -->
+                <svg class="w-8 h-8 text-teal-600" viewBox="0 0 40 40" fill="none">
+                  <rect x="6" y="26" width="28" height="6" rx="3" fill="#99F6E4" stroke="#0D9488" stroke-width="2"/>
+                  <circle cx="20" cy="17" r="7" fill="#CCFBF1" stroke="#0D9488" stroke-width="2"/>
+                  <path d="M12 10L20 6L28 10" stroke="#0D9488" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+              </div>
+              <div>
+                <div class="text-xs font-extrabold text-slate-900">1. Protéger la tête & desserrer le col</div>
+                <p class="text-[11px] text-slate-600 leading-snug mt-0.5">Glissez un vêtement plié sous sa tête, écartez les chaises/tables autour.</p>
+              </div>
+            </div>
+
+            <!-- Geste 2 -->
+            <div class="bg-white border border-slate-200 rounded-2xl p-3 flex items-center gap-3 shadow-sm">
+              <div class="w-12 h-12 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center shrink-0">
+                <!-- Illustration SVG : PLS -->
+                <svg class="w-8 h-8 text-blue-600" viewBox="0 0 40 40" fill="none">
+                  <circle cx="13" cy="16" r="5" fill="#DBEAFE" stroke="#2563EB" stroke-width="2"/>
+                  <path d="M18 19C22 19 26 21 31 25" stroke="#2563EB" stroke-width="2.5" stroke-linecap="round"/>
+                  <path d="M22 21L19 28M27 23L32 29" stroke="#2563EB" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+              </div>
+              <div>
+                <div class="text-xs font-extrabold text-slate-900">2. Mettre en PLS dès que possible</div>
+                <p class="text-[11px] text-slate-600 leading-snug mt-0.5">Dès la fin des secousses, tournez Léo doucement sur le côté.</p>
+              </div>
+            </div>
+
+            <!-- Geste 3 -->
+            <div class="bg-white border border-rose-200 rounded-2xl p-3 flex items-center gap-3 shadow-sm">
+              <div class="w-12 h-12 rounded-xl bg-rose-50 border border-rose-100 flex items-center justify-center shrink-0">
+                <!-- Illustration SVG : Ne rien mettre dans la bouche -->
+                <svg class="w-8 h-8 text-rose-600" viewBox="0 0 40 40" fill="none">
+                  <circle cx="20" cy="20" r="13" fill="#FFE4E6" stroke="#E11D48" stroke-width="2"/>
+                  <path d="M14 22C16 24 24 24 26 22" stroke="#E11D48" stroke-width="2" stroke-linecap="round"/>
+                  <line x1="11" y1="11" x2="29" y2="29" stroke="#E11D48" stroke-width="2.5" stroke-linecap="round"/>
+                </svg>
+              </div>
+              <div>
+                <div class="text-xs font-extrabold text-rose-800">3. Ne rien mettre dans la bouche</div>
+                <p class="text-[11px] text-slate-600 leading-snug mt-0.5">Ne pas tenter d'ouvrir la mâchoire, ne pas donner à boire.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Raccourci bascule vers vue infirmière pour faciliter la démo -->
+          <button onclick="switchRole('nurse')" class="w-full py-2.5 px-3 rounded-xl bg-slate-900 text-white text-xs font-bold flex items-center justify-center gap-2 hover:bg-slate-800 transition">
+            <span>Simuler l'arrivée de l'infirmière → Voir Vue Infirmerie</span>
+          </button>
+        </div>
+
+        <!-- =============================================================== -->
+        <!-- ONGLET B : VUE INFIRMERIE (ALERTE + GUIDE STACCATO® ANIMÉ)      -->
+        <!-- =============================================================== -->
+        <div id="view-nurse" class="hidden p-4 space-y-3.5">
+          <!-- Carte Alerte Critique Infirmerie -->
+          <div class="animate-siren text-white rounded-2xl p-3.5 shadow-md space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-black uppercase tracking-wider bg-white/20 px-2 py-0.5 rounded-md">🚨 URGENCE ÉPILEPSIE</span>
+              <span class="text-xs font-bold">PAI #2026-849</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2 pt-1 text-xs">
+              <div class="bg-black/20 rounded-xl p-2">
+                <div class="text-[10px] text-rose-100 uppercase">Lieu d'intervention</div>
+                <div id="nurse-room-display" class="font-extrabold text-sm">Salle 204 (2e ét.)</div>
+              </div>
+              <div class="bg-black/20 rounded-xl p-2">
+                <div class="text-[10px] text-rose-100 uppercase">Armoire Sécurisée</div>
+                <div class="font-extrabold text-sm text-amber-300">Casier B4</div>
+              </div>
+            </div>
+            <div class="bg-white text-slate-900 rounded-xl p-2.5 flex items-center justify-between">
+              <div>
+                <div class="text-[10px] font-bold uppercase text-slate-500">Traitement prescrit (seuil 3 min)</div>
+                <div class="text-sm font-black text-slate-900">Staccato® Alprazolam 2 mg</div>
+              </div>
+              <span class="text-[11px] font-extrabold bg-teal-100 text-teal-800 px-2 py-1 rounded-lg">1 inhalation</span>
+            </div>
+          </div>
+
+          <!-- Guide Visuel Animé Staccato® (Remplace les vidéos) -->
+          <div class="bg-white border border-slate-200 rounded-2xl p-3.5 shadow-sm space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs font-extrabold text-slate-900 uppercase tracking-wide">Protocole d'administration Staccato®</h3>
+              <span class="text-[10px] font-semibold text-teal-700 bg-teal-50 px-2 py-0.5 rounded-md border border-teal-200">Guide pas-à-pas</span>
+            </div>
+
+            <!-- 3 étapes SVG animées -->
+            <div class="grid grid-cols-3 gap-2 text-center">
+              <!-- Étape 1 : Retirer le capuchon -->
+              <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-2 flex flex-col items-center">
+                <svg class="w-12 h-12 mb-1" viewBox="0 0 48 48" fill="none">
+                  <!-- Corps inhalateur -->
+                  <rect x="17" y="20" width="14" height="22" rx="3" fill="#0F172A"/>
+                  <rect x="20" y="24" width="8" height="4" rx="1" fill="#14B8A6"/>
+                  <!-- Capuchon animé -->
+                  <g class="animate-cap">
+                    <path d="M18 18V12C18 10.3431 19.3431 9 21 9H27C28.6569 9 30 10.3431 30 12V18H18Z" fill="#E11D48"/>
+                  </g>
+                </svg>
+                <span class="text-[10px] font-extrabold text-teal-700">ÉTAPE 1</span>
+                <span class="text-[11px] font-bold text-slate-800 leading-tight mt-0.5">Retirer le capuchon</span>
+              </div>
+
+              <!-- Étape 2 : Inhaler profondément -->
+              <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-2 flex flex-col items-center">
+                <svg class="w-12 h-12 mb-1" viewBox="0 0 48 48" fill="none">
+                  <rect x="8" y="20" width="18" height="10" rx="2.5" fill="#0F172A"/>
+                  <rect x="26" y="22" width="6" height="6" rx="1" fill="#14B8A6"/>
+                  <!-- Flux d'inhalation animé -->
+                  <path class="animate-inhale" d="M34 22H44M34 25H46M34 28H44" stroke="#0D9488" stroke-width="2.5" stroke-linecap="round"/>
+                </svg>
+                <span class="text-[10px] font-extrabold text-teal-700">ÉTAPE 2</span>
+                <span class="text-[11px] font-bold text-slate-800 leading-tight mt-0.5">Expirer puis inhaler 1x</span>
+              </div>
+
+              <!-- Étape 3 : Retenir 5 sec -->
+              <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-2 flex flex-col items-center">
+                <svg class="w-12 h-12 mb-1" viewBox="0 0 48 48" fill="none">
+                  <circle class="animate-hold" cx="24" cy="24" r="14" fill="#CCFBF1" stroke="#0D9488" stroke-width="2.5"/>
+                  <text x="24" y="28" text-anchor="middle" fill="#0F766E" font-size="12" font-weight="800" font-family="Inter, sans-serif">5s</text>
+                </svg>
+                <span class="text-[10px] font-extrabold text-teal-700">ÉTAPE 3</span>
+                <span class="text-[11px] font-bold text-slate-800 leading-tight mt-0.5">Retenir la respiration 5s</span>
+              </div>
+            </div>
+
+            <p class="text-[11px] text-slate-500 bg-slate-50 px-2.5 py-1.5 rounded-lg border border-slate-100">
+              ⚖️ Acte autorisé par le protocole d'urgence du Dr Moreau (Neuropédiatre) — PAI validé.
+            </p>
+          </div>
+
+          <!-- Bouton Principal d'Validation de l'Administration -->
+          <button onclick="logTreatmentAdministered()" class="w-full bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] transition text-white rounded-2xl p-4 shadow-lg shadow-emerald-600/25 flex items-center justify-center gap-2.5 cursor-pointer">
+            <svg class="w-6 h-6 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <div class="text-left">
+              <div class="text-sm font-black uppercase tracking-wide">TRAITEMENT ADMINISTRÉ</div>
+              <div class="text-[11px] font-medium text-emerald-100">Horodater Staccato® 2 mg (T_admin)</div>
+            </div>
+          </button>
+        </div>
+      </div>
+
+      <!-- Pied de page Sécurité : Bouton Filet de Sécurité SAMU 15 -->
+      <div class="p-4 pt-2 border-t border-slate-200 bg-white">
+        <button onclick="toggleSamuModal(true)" class="w-full py-2.5 px-3 rounded-xl border-2 border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 font-extrabold text-xs flex items-center justify-center gap-2 transition">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
+          </svg>
+          <span>Escalader au SAMU (15) / Fiche Régulation</span>
+        </button>
+      </div>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- ÉCRAN 3 : RÉSOLUTION & COMPTE-RENDU HORODATÉ RWE (POUR UCB & MÉDECIN) -->
+    <!-- ===================================================================== -->
+    <main id="screen-summary" class="hidden flex-1 flex flex-col justify-between p-4 bg-slate-50 space-y-4">
+      <div class="space-y-4">
+        <!-- Bannière de Succès Clinique -->
+        <div id="resolution-banner" class="bg-emerald-600 text-white rounded-2xl p-4 shadow-md">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-[11px] font-black uppercase tracking-wider bg-white/20 px-2 py-0.5 rounded-md">Protocole Accompli</span>
+            <span class="font-mono-timer text-xs font-bold" id="summary-date">02/12/2026</span>
+          </div>
+          <h2 class="text-lg font-extrabold leading-snug mt-1">Crise maîtrisée en milieu scolaire</h2>
+          <p class="text-xs text-emerald-100 mt-1">
+            Appel SAMU (15) évité • Passage aux urgences pédiatriques évité • Compte-rendu transmis aux parents et au neuropédiatre.
+          </p>
+        </div>
+
+        <!-- Bouton Résolution de crise si pas encore cliqué -->
+        <div id="stop-crisis-box" class="bg-amber-50 border-2 border-amber-300 rounded-2xl p-3.5 flex items-center justify-between gap-3">
+          <div>
+            <div class="text-xs font-extrabold text-amber-900">Traitement administré à <span id="t-admin-live" class="font-mono-timer">--:--</span></div>
+            <div class="text-[11px] text-amber-800">Chrono toujours actif (<span id="post-admin-timer" class="font-mono-timer font-bold">00:00</span>)</div>
+          </div>
+          <button onclick="finalizeCrisisResolution()" class="bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold px-3.5 py-2.5 rounded-xl shadow shrink-0 transition">
+            ✓ Crise arrêtée
+          </button>
+        </div>
+
+        <!-- Carte Compte-Rendu Horodaté & Données RWE UCB -->
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+            <div>
+              <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-900">Traçabilité & Données Vie Réelle (RWE)</h3>
+              <p class="text-[11px] text-slate-500">Format structuré HAS / Étude observationnelle</p>
+            </div>
+            <span class="text-[10px] font-bold bg-teal-50 text-teal-800 border border-teal-200 px-2 py-1 rounded-lg">RGPD Anonymisé</span>
+          </div>
+
+          <!-- Timeline des horodatages -->
+          <div class="space-y-2.5 text-xs">
+            <div class="flex items-center justify-between py-1 border-b border-slate-100">
+              <span class="text-slate-600 font-medium">T0 • Scan QR & Début crise</span>
+              <span id="rwe-t0" class="font-mono-timer font-bold text-slate-900">14:32:10</span>
+            </div>
+            <div class="flex items-center justify-between py-1 border-b border-slate-100">
+              <span class="text-slate-600 font-medium">T_alerte • Notification Infirmerie</span>
+              <span id="rwe-talert" class="font-mono-timer font-bold text-teal-700">+00:03s</span>
+            </div>
+            <div class="flex items-center justify-between py-1 border-b border-slate-100">
+              <span class="text-slate-600 font-medium">T_admin • Staccato® Alprazolam 2 mg</span>
+              <span id="rwe-tadmin" class="font-mono-timer font-bold text-emerald-700">03:12</span>
+            </div>
+            <div class="flex items-center justify-between py-1 border-b border-slate-100">
+              <span class="text-slate-600 font-medium">T_end • Arrêt clinique de la crise</span>
+              <span id="rwe-tend" class="font-mono-timer font-bold text-slate-900">En cours...</span>
+            </div>
+            <div class="flex items-center justify-between pt-1">
+              <span class="text-slate-800 font-extrabold">Issue parcours de soins</span>
+              <span class="font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">Maintien scolaire (0 SAMU)</span>
+            </div>
+          </div>
+
+          <!-- Encart Valeur Médico-Économique pour le Jury -->
+          <div class="bg-slate-900 text-slate-200 rounded-xl p-3 text-[11px] space-y-1">
+            <div class="font-bold text-teal-400 uppercase tracking-wider text-[10px]">Impact Médico-Économique Mesuré</div>
+            <p class="leading-relaxed">
+              Délai d'administration conforme au seuil HAS. Évitement estimé d'un transport SMUR + passage aux urgences pédiatriques (~850 € d'économie directe Assurance Maladie).
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bouton Reset Démo -->
+      <div class="pt-2">
+        <button onclick="resetDemo()" class="w-full py-3 px-4 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold text-xs flex items-center justify-center gap-2 transition">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          <span>Réinitialiser la démo pour le prochain passage</span>
+        </button>
+      </div>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- MODALE 1 : FICHE RÉGULATION SAMU 15 (FILET DE SÉCURITÉ)               -->
+    <!-- ===================================================================== -->
+    <div id="modal-samu" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-xs flex items-end sm:items-center justify-center p-4">
+      <div class="bg-white w-full max-w-md rounded-3xl p-5 shadow-2xl space-y-4 border border-slate-200">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span class="w-8 h-8 rounded-xl bg-rose-600 text-white font-black text-xs flex items-center justify-center">15</span>
+            <div>
+              <h3 class="font-extrabold text-sm text-slate-900">Fiche Express Régulation SAMU</h3>
+              <p class="text-[11px] text-slate-500">Mode dégradé / Infirmerie absente ou crise > 5 min</p>
+            </div>
+          </div>
+          <button onclick="toggleSamuModal(false)" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center font-bold">✕</button>
+        </div>
+
+        <div class="bg-rose-50 border border-rose-200 rounded-2xl p-3.5 space-y-2 text-xs">
+          <div class="flex justify-between">
+            <span class="text-slate-600">Patient :</span>
+            <span class="font-extrabold text-slate-900">Léo MARTIN • 14 ans • 52 kg</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-slate-600">Pathologie :</span>
+            <span class="font-extrabold text-slate-900">Épilepsie focale pharmacosensible</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-slate-600">Traitement de fond :</span>
+            <span class="font-bold text-slate-900">Lévétiracétam 500 mg x2/j</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-slate-600">Allergies connues :</span>
+            <span class="font-bold text-emerald-700">Aucune connue</span>
+          </div>
+          <div class="flex justify-between pt-1 border-t border-rose-200">
+            <span class="text-rose-800 font-bold">Durée crise en cours :</span>
+            <span id="samu-live-duration" class="font-mono-timer font-black text-rose-700 text-sm">00:00</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <button onclick="toggleSamuModal(false)" class="py-3 px-3 rounded-xl bg-slate-100 text-slate-700 font-bold text-xs">
+            Retour protocole
+          </button>
+          <a href="tel:15" class="py-3 px-3 rounded-xl bg-rose-600 text-white font-extrabold text-xs text-center shadow-md shadow-rose-600/20 flex items-center justify-center gap-1.5">
+            <span>📞 Appeler le 15</span>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODALE 2 : QR CODE JURY (POUR SCANNER PENDANT LE PITCH)               -->
+    <!-- ===================================================================== -->
+    <div id="modal-qr" class="hidden fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-xs flex items-center justify-center p-4">
+      <div class="bg-white w-full max-w-sm rounded-3xl p-6 shadow-2xl text-center space-y-4">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-extrabold uppercase tracking-wider text-teal-700 bg-teal-50 px-2.5 py-1 rounded-lg">Mode Pitch Jury</span>
+          <button onclick="toggleQrModal(false)" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center font-bold">✕</button>
+        </div>
+
+        <div>
+          <h3 class="text-base font-extrabold text-slate-900">Scannez pour tester en direct</h3>
+          <p class="text-xs text-slate-500 mt-1">Simule le flash du QR Code sur le carnet de correspondance de Léo (4e B).</p>
+        </div>
+
+        <!-- QR Code SVG vectoriel haute netteté (pointe vers l'URL courante si hébergé, ou démo) -->
+        <div id="qr-container" class="w-48 h-48 mx-auto bg-white p-3 rounded-2xl border-2 border-slate-200 shadow-inner flex items-center justify-center">
+          <img id="qr-image" alt="QR Code PAI-Pulse" class="w-full h-full object-contain rounded-lg" />
+        </div>
+
+        <div class="bg-slate-50 rounded-xl p-2.5 text-[11px] text-slate-600 border border-slate-200">
+          Astuce scène : Cliquez sur <strong>« +1 min (Démo) »</strong> pendant la crise pour atteindre le seuil de 3 min en 3 secondes.
+        </div>
+
+        <button onclick="toggleQrModal(false)" class="w-full py-2.5 rounded-xl bg-slate-900 text-white font-bold text-xs">
+          Fermer
+        </button>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODALE 3 : FICHE PAI CONSULTATION SIMPLE (HORS URGENCE)               -->
+    <!-- ===================================================================== -->
+    <div id="modal-pai" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-xs flex items-end sm:items-center justify-center p-4">
+      <div class="bg-white w-full max-w-md rounded-3xl p-5 shadow-2xl space-y-4">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+          <div>
+            <h3 class="font-extrabold text-sm text-slate-900">Projet d'Accueil Individualisé (PAI)</h3>
+            <p class="text-[11px] text-slate-500">Validé par le Dr Moreau & Médecine Scolaire</p>
+          </div>
+          <button onclick="togglePaiSheet(false)" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center font-bold">✕</button>
+        </div>
+        <div class="space-y-2.5 text-xs text-slate-700">
+          <div class="bg-slate-50 p-3 rounded-xl border border-slate-200/80">
+            <span class="font-bold text-slate-900 block mb-0.5">Type de crises habituelles :</span>
+            Crises focales secondairement généralisées avec rupture de contact.
+          </div>
+          <div class="bg-slate-50 p-3 rounded-xl border border-slate-200/80">
+            <span class="font-bold text-slate-900 block mb-0.5">Protocole d'urgence :</span>
+            Dès constatation de la crise, déclencher l'alerte infirmerie. Administration de <strong>Staccato® Alprazolam 2 mg</strong> par l'infirmière scolaire si la crise dépasse <strong>3 minutes</strong>.
+          </div>
+          <div class="bg-slate-50 p-3 rounded-xl border border-slate-200/80">
+            <span class="font-bold text-slate-900 block mb-0.5">Contact Responsables Légaux :</span>
+            Mme Martin (Mère) : 06 12 34 56 78
+          </div>
+        </div>
+        <button onclick="togglePaiSheet(false)" class="w-full py-2.5 rounded-xl bg-teal-600 text-white font-bold text-xs">
+          J'ai compris
+        </button>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    // État global de la simulation clinique
+    let timerInterval = null;
+    let elapsedSeconds = 0;
+    let t0Timestamp = null;
+    let tAdminSeconds = null;
+    let tEndSeconds = null;
+    const THRESHOLD_SECONDS = 180; // Seuil PAI : 3 minutes (180 secondes)
+
+    // Formate un nombre de secondes en MM:SS
+    function formatMMSS(totalSec) {
+      const mins = Math.floor(totalSec / 60);
+      const secs = totalSec % 60;
+      return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+    }
+
+    // Formate une heure HH:MM:SS
+    function formatClock(dateObj) {
+      return dateObj.toTimeString().split(' ')[0];
+    }
+
+    // Démarrage du protocole d'urgence (Clic sur OUI)
+    function startCrisisProtocol() {
+      const selectedRoom = document.getElementById('room-select').value;
+      document.getElementById('teacher-room-display').textContent = selectedRoom;
+      document.getElementById('nurse-room-display').textContent = selectedRoom;
+
+      t0Timestamp = new Date();
+      elapsedSeconds = 0;
+      tAdminSeconds = null;
+      tEndSeconds = null;
+
+      document.getElementById('t0-clock').textContent = formatClock(t0Timestamp);
+      document.getElementById('rwe-t0').textContent = formatClock(t0Timestamp);
+
+      // Mise à jour badge d'état global
+      const pill = document.getElementById('global-status-pill');
+      pill.className = 'inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-full bg-rose-100 text-rose-800 border border-rose-200';
+      pill.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-rose-600 animate-ping"></span> Crise Active';
+
+      // Bascule d'écran
+      document.getElementById('screen-landing').classList.add('hidden');
+      document.getElementById('screen-summary').classList.add('hidden');
+      document.getElementById('screen-active').classList.remove('hidden');
+
+      switchRole('teacher');
+      updateTimerUI();
+
+      if (timerInterval) clearInterval(timerInterval);
+      timerInterval = setInterval(() => {
+        elapsedSeconds++;
+        updateTimerUI();
+      }, 1000);
+    }
+
+    // Accélérateur de temps pour la démonstration en direct (+60s)
+    function fastForwardTime(secondsToAdd) {
+      elapsedSeconds += secondsToAdd;
+      updateTimerUI();
+    }
+
+    // Mise à jour visuelle du chronomètre et des barres de seuil
+    function updateTimerUI() {
+      const formatted = formatMMSS(elapsedSeconds);
+      document.getElementById('crisis-timer').textContent = formatted;
+      document.getElementById('samu-live-duration').textContent = formatted;
+      document.getElementById('post-admin-timer').textContent = formatted;
+
+      const bar = document.getElementById('threshold-bar');
+      const countdownEl = document.getElementById('threshold-countdown');
+      const labelEl = document.getElementById('threshold-label');
+
+      const pct = Math.min(100, (elapsedSeconds / THRESHOLD_SECONDS) * 100);
+      bar.style.width = `${pct}%`;
+
+      if (elapsedSeconds < THRESHOLD_SECONDS) {
+        const remaining = THRESHOLD_SECONDS - elapsedSeconds;
+        countdownEl.textContent = `Dans ${formatMMSS(remaining)}`;
+        countdownEl.className = 'font-mono-timer text-teal-300';
+        bar.className = 'h-full bg-teal-400 rounded-full transition-all duration-300';
+        labelEl.textContent = 'Administration si crise ≥ 3 min';
+      } else {
+        countdownEl.textContent = 'SEUIL ATTEINT — ADMINISTRER';
+        countdownEl.className = 'font-mono-timer text-amber-300 font-extrabold animate-pulse';
+        bar.className = 'h-full bg-amber-400 rounded-full transition-all duration-300';
+        labelEl.textContent = 'Indication Staccato® 2 mg active';
+      }
+    }
+
+    // Bascule entre Vue Enseignant et Vue Infirmerie
+    function switchRole(role) {
+      const tabTeacher = document.getElementById('tab-teacher');
+      const tabNurse = document.getElementById('tab-nurse');
+      const viewTeacher = document.getElementById('view-teacher');
+      const viewNurse = document.getElementById('view-nurse');
+
+      if (role === 'teacher') {
+        tabTeacher.className = 'py-2 px-2 rounded-xl text-xs font-extrabold transition flex items-center justify-center gap-1.5 bg-white text-slate-900 tab-shadow';
+        tabNurse.className = 'py-2 px-2 rounded-xl text-xs font-extrabold transition flex items-center justify-center gap-1.5 text-slate-600 hover:text-slate-900 relative';
+        viewTeacher.classList.remove('hidden');
+        viewNurse.classList.add('hidden');
+      } else {
+        tabNurse.className = 'py-2 px-2 rounded-xl text-xs font-extrabold transition flex items-center justify-center gap-1.5 bg-white text-slate-900 tab-shadow relative';
+        tabTeacher.className = 'py-2 px-2 rounded-xl text-xs font-extrabold transition flex items-center justify-center gap-1.5 text-slate-600 hover:text-slate-900';
+        viewNurse.classList.remove('hidden');
+        viewTeacher.classList.add('hidden');
+        const dot = document.getElementById('nurse-badge-dot');
+        if (dot) dot.classList.add('hidden');
+      }
+    }
+
+    // Horodatage de l'administration du médicament
+    function logTreatmentAdministered() {
+      tAdminSeconds = elapsedSeconds;
+      const adminFormatted = formatMMSS(tAdminSeconds);
+
+      document.getElementById('t-admin-live').textContent = adminFormatted;
+      document.getElementById('rwe-tadmin').textContent = `+${adminFormatted} (Staccato® 2 mg)`;
+
+      document.getElementById('screen-active').classList.add('hidden');
+      document.getElementById('screen-summary').classList.remove('hidden');
+    }
+
+    // Finalisation de la crise (arrêt du chrono)
+    function finalizeCrisisResolution() {
+      if (timerInterval) clearInterval(timerInterval);
+      tEndSeconds = elapsedSeconds;
+
+      document.getElementById('rwe-tend').textContent = `+${formatMMSS(tEndSeconds)} (Résolue)`;
+      document.getElementById('stop-crisis-box').classList.add('hidden');
+
+      const pill = document.getElementById('global-status-pill');
+      pill.className = 'inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200';
+      pill.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span> Crise Résolue';
+    }
+
+    // Réinitialisation complète de la démo
+    function resetDemo() {
+      if (timerInterval) clearInterval(timerInterval);
+      elapsedSeconds = 0;
+      tAdminSeconds = null;
+      tEndSeconds = null;
+
+      document.getElementById('stop-crisis-box').classList.remove('hidden');
+      document.getElementById('rwe-tend').textContent = 'En cours...';
+      const dot = document.getElementById('nurse-badge-dot');
+      if (dot) dot.classList.remove('hidden');
+
+      const pill = document.getElementById('global-status-pill');
+      pill.className = 'inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200';
+      pill.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> PAI Actif';
+
+      document.getElementById('screen-active').classList.add('hidden');
+      document.getElementById('screen-summary').classList.add('hidden');
+      document.getElementById('screen-landing').classList.remove('hidden');
+    }
+
+    // Gestion des modales
+    function toggleSamuModal(show) {
+      document.getElementById('modal-samu').classList.toggle('hidden', !show);
+    }
+
+    function togglePaiSheet(show) {
+      document.getElementById('modal-pai').classList.toggle('hidden', !show);
+    }
+
+    function toggleQrModal(show) {
+      const modal = document.getElementById('modal-qr');
+      modal.classList.toggle('hidden', !show);
+      if (show) {
+        const currentUrl = window.location.href.startsWith('http')
+          ? window.location.href
+          : 'https://pai-pulse.app/demo/leo-martin-4eB';
+        const qrApi = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=8&color=0f172a&data=${encodeURIComponent(currentUrl)}`;
+        document.getElementById('qr-image').src = qrApi;
+      }
+    }
+  </script>
+</body>
+</html>
